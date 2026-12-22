@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LVX Monitor — LVX Financial</title>
+<style>
+  :root{
+    --navy:#0a1628; --navy2:#10233f; --gold:#c9a227; --gold2:#e8c766;
+    --cyan:#22d3ee; --ink:#eef2f7; --muted:#9fb0c3; --card:#12283f;
+    --line:rgba(201,162,39,.35);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--navy);color:var(--ink);font-family:Georgia,'Times New Roman',serif;line-height:1.45}
+  header{background:linear-gradient(180deg,var(--navy2),var(--navy));border-bottom:3px solid var(--gold);padding:28px 20px 20px;text-align:center}
+  header img{width:110px;height:110px;border-radius:50%;border:2px solid var(--gold);object-fit:cover;background:#fff}
+  h1{font-size:2rem;letter-spacing:.14em;color:var(--gold2);margin-top:12px;text-transform:uppercase}
+  .sub{color:var(--muted);font-style:italic;margin-top:4px}
+  .stamp{display:inline-block;margin-top:12px;padding:4px 14px;border:1px solid var(--line);border-radius:999px;color:var(--cyan);font-size:.85rem;font-family:Arial,sans-serif}
+  main{max-width:1100px;margin:0 auto;padding:24px 16px 40px}
+  h2{color:var(--gold2);letter-spacing:.08em;text-transform:uppercase;font-size:1.05rem;border-bottom:1px solid var(--line);padding-bottom:6px;margin:26px 0 14px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px}
+  .card h3{color:#fff;font-size:1.1rem}
+  .handle{color:var(--cyan);font-size:.85rem;font-family:Arial,sans-serif;margin-bottom:10px;word-break:break-all}
+  .stat{display:flex;justify-content:space-between;padding:3px 0;border-bottom:1px dashed rgba(255,255,255,.08);font-family:Arial,sans-serif;font-size:.92rem}
+  .stat:last-of-type{border-bottom:none}
+  .stat b{color:var(--gold2)}
+  .note{color:var(--muted);font-size:.82rem;margin-top:8px;font-style:italic}
+  table{width:100%;border-collapse:collapse;font-family:Arial,sans-serif;font-size:.92rem}
+  th{background:var(--navy2);color:var(--gold2);text-align:left;padding:8px 10px;border-bottom:2px solid var(--gold)}
+  td{padding:8px 10px;border-bottom:1px solid rgba(255,255,255,.08)}
+  tr:hover td{background:rgba(34,211,238,.05)}
+  a{color:var(--cyan)}
+  .mission{background:var(--navy2);border:1px solid var(--gold);border-radius:10px;padding:16px 20px;text-align:center}
+  .mission strong{color:var(--gold2)}
+  footer{text-align:center;color:var(--muted);font-size:.85rem;padding:18px;border-top:1px solid var(--line)}
+  .err{background:#5b1a1a;border:1px solid #a33;border-radius:8px;padding:14px;font-family:Arial,sans-serif}
+</style>
+</head>
+<body>
+<header>
+  <img src="logo.jpg" alt="LVX Financial logo">
+  <h1>LVX Monitor</h1>
+  <p class="sub">LVX Financial — Forex &amp; SPY daily, in plain English. Monitor only: this page reports numbers, it changes nothing.</p>
+  <div class="stamp">Last updated: <span id="updated">loading…</span></div>
+</header>
+<main>
+  <div class="mission"><strong>Mission 1:</strong> build the audience — 500 free email subscribers (or 1,000 Spotify followers / steady daily listeners) before testing a paid tier. The free report stays free.</div>
+
+  <h2>Platforms</h2>
+  <div class="grid" id="platforms"></div>
+
+  <h2>Top Posts</h2>
+  <table>
+    <thead><tr><th>Title</th><th>Platform</th><th>Views</th><th>Engagement</th><th>Link</th></tr></thead>
+    <tbody id="top-posts"></tbody>
+  </table>
+  <p class="note">YouTube counts are public per-short counts and are partial. Spotify, Substack and Reddit do not publish all counts publicly — see the platform cards.</p>
+</main>
+<footer>LVX Financial · Fiat LVX · Numbers are entered manually in <code>data.json</code> (v1). See README.md to update.</footer>
+
+<script>
+function fmt(n){ return (n===null||n===undefined) ? '—' : Number(n).toLocaleString('en-US'); }
+function stat(label, value){ return '<div class="stat"><span>'+label+'</span><b>'+value+'</b></div>'; }
+fetch('data.json')
+  .then(function(r){ if(!r.ok) throw new Error('data.json not found'); return r.json(); })
+  .then(function(d){
+    document.getElementById('updated').textContent = (d._meta && d._meta.updated_display) || d._meta.updated || '—';
+    var grid = document.getElementById('platforms');
+    d.platforms.forEach(function(p){
+      var html = '<div class="card"><h3>'+p.name+'</h3><div class="handle">'+p.handle+'</div>';
+      html += stat(p.views_label || 'Views', fmt(p.views));
+      html += stat(p.followers_label || 'Followers', fmt(p.followers));
+      if(p.engagement!==null && p.engagement!==undefined) html += stat(p.engagement_label || 'Engagement', fmt(p.engagement));
+      if(p.posts!==null && p.posts!==undefined) html += stat(p.posts_label || 'Posts', fmt(p.posts));
+      if(p.note) html += '<p class="note">'+p.note+'</p>';
+      html += '</div>';
+      grid.innerHTML += html;
+    });
+    var tb = document.getElementById('top-posts');
+    d.top_posts.slice().sort(function(a,b){return (b.views||0)-(a.views||0);}).forEach(function(t){
+      var link = t.link ? '<a href="'+t.link+'" target="_blank" rel="noopener">Open</a>' : '—';
+      tb.innerHTML += '<tr><td>'+t.title+'</td><td>'+t.platform+'</td><td>'+fmt(t.views)+'</td><td>'+fmt(t.engagement)+'</td><td>'+link+'</td></tr>';
+    });
+  })
+  .catch(function(e){
+    document.querySelector('main').innerHTML = '<div class="err">Could not load data.json ('+e.message+'). If you opened this file directly, some browsers block local file loading — serve the folder instead: <code>python3 -m http.server</code> and open http://localhost:8000, or view it on GitHub Pages.</div>';
+  });
+</script>
+</body>
+</html>
